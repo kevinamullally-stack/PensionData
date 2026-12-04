@@ -69,4 +69,14 @@ foreach var in peer_adj_ret bench_adj_upd bench_adj_ret_pct {
 }
 tabstat peer_adj_ret bench_adj_upd bench_adj_ret_pct if curr1==0 & cio_dum==1 & fy<=2020 & nmiss==0, ///
 	stat(n mean sd p10 p25 med p75 p90) col(stat) format(%9.2f)
+* =====================================================================================
+* Summary statistics on the Table III column 1 sample (each return variable as dependent variable)
+* =====================================================================================
+foreach y in bench_adj_upd peer_adj_ret bench_adj_ret_pct {
+	foreach fe in fy fye1 {
+		quietly reghdfe `y' conf_pen_vendor $controls1 $controls2 $controls3 if $t3, absorb(`fe')
+		display _n as text "==== `y' | Table III column 1 sample, absorb(`fe') ===="
+		tabstat `y' if e(sample), stat(n mean sd p10 p25 med p75 p90) col(stat) format(%9.2f)
+	}
+}
 **** End ****

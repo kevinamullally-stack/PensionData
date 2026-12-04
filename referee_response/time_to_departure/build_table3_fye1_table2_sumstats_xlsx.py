@@ -80,6 +80,25 @@ for y,lab in [('peer_adj_ret100','Peer-Adjusted Return (%)'),('b_AB','Benchmark-
     for j,k in enumerate(['N','mean','sd','p10','p25','p50','p75','p90']): put(ws,r,2+j,f"{q[k]:,}" if k=='N' else f"{q[k]:.2f}",bold)
     r+=1
 rule(ws,r-1,9)
+# ---------------- summary statistics on the Table III column 1 sample ----------------
+C1S=pd.read_pickle('sumstats_table3_col1.pkl')
+ws=wb.create_sheet('Sum stats (Table III col 1)'); ws.sheet_view.showGridLines=False
+ws.column_dimensions['A'].width=40; ws.column_dimensions['B'].width=12
+for j in range(3,11): ws.column_dimensions[L(j)].width=10
+ws['A1']='Summary Statistics on the Table III Column 1 Sample'; ws['A1'].font=FB
+note=("Each return variable is summarized on the plan-years used in Table III, column 1, with that variable as the dependent variable (Table III sample with the column 1 controls observed: lagged investment return, log plan size, lagged funding ratio, lagged allocations and financial center). "
+      "'Year FE' is the sample of the published specification (absorb(fy)); 'FYE FE' drops the few singleton fiscal-year-end groups (absorb(fye1)). Percentiles use Stata's definition. Benchmark-Adjusted Return (updated) is the plan's return minus its policy benchmark (reported, else inferred grade A or B).")
+ws.merge_cells('A2:J2'); ws['A2']=note; ws['A2'].font=F; ws['A2'].alignment=JUST; ws.row_dimensions[2].height=58
+r=4; H=['','Sample','N','Mean','SD','p10','p25','p50','p75','p90']
+for j,h in enumerate(H): put(ws,r,1+j,h,FB,CENTER)
+rule(ws,r,10,top=True); rule(ws,r,10); r+=1
+for y in ['b_AB','peer_adj_ret100','bench_adj_ret_pct']:
+    for fe,fl in [('fy','Year FE'),('fye_id','FYE FE')]:
+        q=C1S[(y,fe)]; bold=FB if (y=='b_AB' and fe=='fy') else F
+        put(ws,r,1,q['label'] if fe=='fy' else '',bold,LEFT); put(ws,r,2,fl,bold,CENTER)
+        for j,k in enumerate(['N','mean','sd','p10','p25','p50','p75','p90']): put(ws,r,3+j,f"{q[k]:,}" if k=='N' else f"{q[k]:.2f}",bold)
+        r+=1
+rule(ws,r-1,10)
 for ws_ in wb.worksheets:
     ws_.page_setup.orientation='landscape' if ws_.title=='Summary statistics' else 'portrait'; ws_.sheet_properties.pageSetUpPr.fitToPage=True; ws_.page_setup.fitToWidth=1; ws_.page_setup.fitToHeight=0
 out='/home/user/PensionData/referee_response/time_to_departure/table3_fye1_table2_sumstats.xlsx'; wb.save(out); print('saved',out)
