@@ -89,4 +89,19 @@ foreach y in peer_adj_ret bench_adj_upd bench_adj_ret_pct {
 	ttest `y' if c1samp, by(conf_pen_vendor)
 }
 drop c1samp
+* =====================================================================================
+* Table II with year fixed effects: return on Conflicted CIO and fiscal-year FE only
+* =====================================================================================
+foreach y in peer_adj_ret bench_adj_upd bench_adj_ret_pct {
+	* (A) Table III column 1 sample
+	quietly reghdfe `y' conf_pen_vendor $controls1 $controls2 $controls3 if $t3, absorb(fy)
+	capture drop c1samp
+	generate c1samp = e(sample)
+	reghdfe `y' conf_pen_vendor if c1samp, absorb(fy) vce(cluster ppd_id fy)
+	reghdfe `y' conf_pen_vendor if c1samp, absorb(fy) vce(cluster ppd_id)
+	* (B) Table I-II sample
+	reghdfe `y' conf_pen_vendor if curr1==0 & cio_dum==1 & fy<=2020 & nmiss==0, absorb(fy) vce(cluster ppd_id fy)
+	reghdfe `y' conf_pen_vendor if curr1==0 & cio_dum==1 & fy<=2020 & nmiss==0, absorb(fy) vce(cluster ppd_id)
+}
+drop c1samp
 **** End ****

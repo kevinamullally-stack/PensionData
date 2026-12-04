@@ -115,6 +115,26 @@ for lab,fn in [('0',lambda q:f"{q['m0']:.2f}%"),('1',lambda q:f"{q['m1']:.2f}%")
     for j,y in enumerate(['peer_adj_ret100','b_AB','bench_adj_ret_pct']): put(ws,r,2+j,fn(T2[(y,'fy')]),FB if (lab=='1 - 0' and y=='b_AB') else F)
     r+=1
 rule(ws,r-1,4)
+# ---------------- Table II with year fixed effects ----------------
+T2FE=pd.read_pickle('table2_yearfe.pkl')
+ws=wb.create_sheet('Table II (year FE)'); ws.sheet_view.showGridLines=False
+for j,w_ in enumerate([34,20,24,24]): ws.column_dimensions[L(1+j)].width=w_
+ws['A1']='Table II: Conflicted CIOs and Investment Performance, Univariate Results with Year Fixed Effects'; ws['A1'].font=FB
+note=("Each entry is the coefficient on Conflicted CIO from a regression of the return on Conflicted CIO and fiscal-year fixed effects only (no other controls), i.e., the conflicted minus non-conflicted difference in mean returns within the same fiscal year. "
+      "Panel A uses the plan-years of Table III, column 1, for each return variable; Panel B uses the Table I-II sample of the do-file (nmiss = 0). t-statistics use standard errors double clustered by plan and year; the last row reports t-statistics with standard errors clustered by plan only. "
+      "Benchmark-Adjusted Return (updated) is the plan's return minus its policy benchmark (reported, else inferred grade A or B). ***, **, and * denote significance at the 1%, 5%, and 10% level.")
+ws.merge_cells('A2:D2'); ws['A2']=note; ws['A2'].font=F; ws['A2'].alignment=JUST; ws.row_dimensions[2].height=14*(len(note)//85+1)
+r=4
+for samp,title in [('col1','Panel A. Table III column 1 sample'),('nmiss','Panel B. Table I-II sample (nmiss = 0)')]:
+    ws.cell(row=r,column=1,value=title).font=FB; r+=1
+    for j,h in enumerate(['','Peer-Adj. Return','Bench-Adj. Return (updated)','Bench-Adj. Return (original)']): put(ws,r,1+j,h,F,CENTER)
+    rule(ws,r,4,top=True); rule(ws,r,4); ws.row_dimensions[r].height=30; r+=1
+    for lab,fn in [('Conflicted minus other, within year',lambda q:f"{q['b']:.3f}%{st(q['p'])}"),('t-stat (plan and year clusters)',lambda q:f"({q['t']:.2f})"),
+                   ('t-stat (plan clusters)',lambda q:f"({q['tp']:.2f})"),('Observations (conflicted)',lambda q:f"{q['N']:,} ({q['n1']})")]:
+        put(ws,r,1,lab,FB if lab.startswith('Conflicted') else F,LEFT)
+        for j,y in enumerate(['peer_adj_ret100','b_AB','bench_adj_ret_pct']): put(ws,r,2+j,fn(T2FE[(samp,y)]),FB if (lab.startswith('Conflicted') and y=='b_AB') else F)
+        r+=1
+    rule(ws,r-1,4); r+=2
 for ws_ in wb.worksheets:
     ws_.page_setup.orientation='landscape' if ws_.title=='Summary statistics' else 'portrait'; ws_.sheet_properties.pageSetUpPr.fitToPage=True; ws_.page_setup.fitToWidth=1; ws_.page_setup.fitToHeight=0
 out='/home/user/PensionData/referee_response/time_to_departure/table3_fye1_table2_sumstats.xlsx'; wb.save(out); print('saved',out)
