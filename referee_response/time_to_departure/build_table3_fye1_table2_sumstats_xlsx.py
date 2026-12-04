@@ -99,6 +99,22 @@ for y in ['b_AB','peer_adj_ret100','bench_adj_ret_pct']:
         for j,k in enumerate(['N','mean','sd','p10','p25','p50','p75','p90']): put(ws,r,3+j,f"{q[k]:,}" if k=='N' else f"{q[k]:.2f}",bold)
         r+=1
 rule(ws,r-1,10)
+# ---------------- Table II on the Table III column 1 sample ----------------
+T2=pd.read_pickle('table2_table3_col1.pkl')
+ws=wb.create_sheet('Table II (Table III col 1)'); ws.sheet_view.showGridLines=False
+for j,w_ in enumerate([22,20,24,24]): ws.column_dimensions[L(1+j)].width=w_
+ws['A1']='Table II: Conflicted CIOs and Investment Performance, Univariate Results, Table III Column 1 Sample'; ws['A1'].font=FB
+note=("Mean returns (%) for plan-years with and without a Conflicted CIO, the difference, and the t-statistic of a two-sample t-test (Stata ttest, by(conf_pen_vendor)). Each variable is tested on the plan-years used in Table III, column 1 (year fixed effects), with that variable as the dependent variable. "
+      "Benchmark-Adjusted Return (updated) is the plan's return minus its policy benchmark (reported, else inferred grade A or B). ***, **, and * denote significance at the 1%, 5%, and 10% level.")
+ws.merge_cells('A2:D2'); ws['A2']=note; ws['A2'].font=F; ws['A2'].alignment=JUST; ws.row_dimensions[2].height=14*(len(note)//80+1)
+r=4
+for j,h in enumerate(['Conflicted CIO','Peer-Adj. Return','Bench-Adj. Return (updated)','Bench-Adj. Return (original)']): put(ws,r,1+j,h,F,CENTER)
+rule(ws,r,4,top=True); rule(ws,r,4); ws.row_dimensions[r].height=30; r+=1
+for lab,fn in [('0',lambda q:f"{q['m0']:.2f}%"),('1',lambda q:f"{q['m1']:.2f}%"),('1 - 0',lambda q:f"{q['diff']:.3f}%{st(q['p'])}"),('t-stat',lambda q:f"{q['t']:.2f}"),('N (0 / 1)',lambda q:f"{q['n0']:,} / {q['n1']:,}")]:
+    put(ws,r,1,lab,FB if lab=='1 - 0' else F,CENTER)
+    for j,y in enumerate(['peer_adj_ret100','b_AB','bench_adj_ret_pct']): put(ws,r,2+j,fn(T2[(y,'fy')]),FB if (lab=='1 - 0' and y=='b_AB') else F)
+    r+=1
+rule(ws,r-1,4)
 for ws_ in wb.worksheets:
     ws_.page_setup.orientation='landscape' if ws_.title=='Summary statistics' else 'portrait'; ws_.sheet_properties.pageSetUpPr.fitToPage=True; ws_.page_setup.fitToWidth=1; ws_.page_setup.fitToHeight=0
 out='/home/user/PensionData/referee_response/time_to_departure/table3_fye1_table2_sumstats.xlsx'; wb.save(out); print('saved',out)

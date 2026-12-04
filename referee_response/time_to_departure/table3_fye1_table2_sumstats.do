@@ -79,4 +79,14 @@ foreach y in bench_adj_upd peer_adj_ret bench_adj_ret_pct {
 		tabstat `y' if e(sample), stat(n mean sd p10 p25 med p75 p90) col(stat) format(%9.2f)
 	}
 }
+* =====================================================================================
+* Table II on the Table III column 1 sample (each return variable as dependent variable, year FE)
+* =====================================================================================
+foreach y in peer_adj_ret bench_adj_upd bench_adj_ret_pct {
+	quietly reghdfe `y' conf_pen_vendor $controls1 $controls2 $controls3 if $t3, absorb(fy)
+	capture drop c1samp
+	generate c1samp = e(sample)
+	ttest `y' if c1samp, by(conf_pen_vendor)
+}
+drop c1samp
 **** End ****
