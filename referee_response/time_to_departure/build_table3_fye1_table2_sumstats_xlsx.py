@@ -118,9 +118,10 @@ rule(ws,r-1,4)
 # ---------------- Table II with year fixed effects ----------------
 T2FE=pd.read_pickle('table2_yearfe.pkl')
 ws=wb.create_sheet('Table II (year FE)'); ws.sheet_view.showGridLines=False
-for j,w_ in enumerate([34,20,24,24]): ws.column_dimensions[L(1+j)].width=w_
+for j,w_ in enumerate([40,20,24,24]): ws.column_dimensions[L(1+j)].width=w_
 ws['A1']='Table II: Conflicted CIOs and Investment Performance, Univariate Results with Year Fixed Effects'; ws['A1'].font=FB
-note=("Each entry is the coefficient on Conflicted CIO from a regression of the return on Conflicted CIO and fiscal-year fixed effects only (no other controls), i.e., the conflicted minus non-conflicted difference in mean returns within the same fiscal year. "
+note=("The 1 - 0 row is the coefficient on Conflicted CIO from a regression of the return on Conflicted CIO and fiscal-year fixed effects only (no other controls), i.e., the conflicted minus non-conflicted difference in returns within the same fiscal year. "
+      "The group means are year-adjusted (predictive margins, as from Stata's margins after regress y i.conf_pen_vendor i.fy): each group's average return evaluated over the sample's mix of fiscal years, so they differ by exactly the 1 - 0 estimate; raw group means are shown as memo items. "
       "Panel A uses the plan-years of Table III, column 1, for each return variable; Panel B uses the Table I-II sample of the do-file (nmiss = 0). t-statistics use standard errors double clustered by plan and year; the last row reports t-statistics with standard errors clustered by plan only. "
       "Benchmark-Adjusted Return (updated) is the plan's return minus its policy benchmark (reported, else inferred grade A or B). ***, **, and * denote significance at the 1%, 5%, and 10% level.")
 ws.merge_cells('A2:D2'); ws['A2']=note; ws['A2'].font=F; ws['A2'].alignment=JUST; ws.row_dimensions[2].height=14*(len(note)//85+1)
@@ -129,10 +130,13 @@ for samp,title in [('col1','Panel A. Table III column 1 sample'),('nmiss','Panel
     ws.cell(row=r,column=1,value=title).font=FB; r+=1
     for j,h in enumerate(['','Peer-Adj. Return','Bench-Adj. Return (updated)','Bench-Adj. Return (original)']): put(ws,r,1+j,h,F,CENTER)
     rule(ws,r,4,top=True); rule(ws,r,4); ws.row_dimensions[r].height=30; r+=1
-    for lab,fn in [('Conflicted minus other, within year',lambda q:f"{q['b']:.3f}%{st(q['p'])}"),('t-stat (plan and year clusters)',lambda q:f"({q['t']:.2f})"),
-                   ('t-stat (plan clusters)',lambda q:f"({q['tp']:.2f})"),('Observations (conflicted)',lambda q:f"{q['N']:,} ({q['n1']})")]:
-        put(ws,r,1,lab,FB if lab.startswith('Conflicted') else F,LEFT)
-        for j,y in enumerate(['peer_adj_ret100','b_AB','bench_adj_ret_pct']): put(ws,r,2+j,fn(T2FE[(samp,y)]),FB if (lab.startswith('Conflicted') and y=='b_AB') else F)
+    for lab,fn in [('Conflicted CIO = 0 (year-adjusted mean)',lambda q:f"{q['adj0']:.2f}%"),('Conflicted CIO = 1 (year-adjusted mean)',lambda q:f"{q['adj1']:.2f}%"),
+                   ('1 - 0 (within year)',lambda q:f"{q['b']:.3f}%{st(q['p'])}"),('t-stat (plan and year clusters)',lambda q:f"{q['t']:.2f}"),
+                   ('t-stat (plan clusters)',lambda q:f"{q['tp']:.2f}"),('Observations (conflicted)',lambda q:f"{q['N']:,} ({q['n1']})"),
+                   ('Memo: raw mean, Conflicted CIO = 0',lambda q:f"{q['raw0']:.2f}%"),('Memo: raw mean, Conflicted CIO = 1',lambda q:f"{q['raw1']:.2f}%")]:
+        bold=lab.startswith('1 - 0')
+        put(ws,r,1,lab,FB if bold else (FI if lab.startswith('Memo') else F),LEFT)
+        for j,y in enumerate(['peer_adj_ret100','b_AB','bench_adj_ret_pct']): put(ws,r,2+j,fn(T2FE[(samp,y)]),FB if (bold and y=='b_AB') else (FI if lab.startswith('Memo') else F))
         r+=1
     rule(ws,r-1,4); r+=2
 for ws_ in wb.worksheets:
