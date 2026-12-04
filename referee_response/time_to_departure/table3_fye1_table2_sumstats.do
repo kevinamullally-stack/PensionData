@@ -1,12 +1,20 @@
-**** Table III with fiscal-year-end date FE; Table II univariate and summary statistics for the updated ****
-**** benchmark-adjusted return                                                                          ****
-* Regenerates table3_fye1_table2_sumstats.xlsx.
-* Updated benchmark-adjusted return (bench_adj_upd) = plan return minus the policy benchmark reported in
-* the plan's financial report or, where none is reported, the inferred benchmark graded A or B.
-* If bench_adj_upd is not already in memory (from updated_benchmark_tables.do), it is merged from
-* bench_adj_ret_AB.csv (ppd_id, fy, bench_adj_ret, in percent).
+**** Table III with fiscal-year-end date FE; Tables I-II rows for the updated benchmark-adjusted return ****
+* Regenerates table3_fye1_table2_sumstats.xlsx. Follows ConflictedCIOs_8Oct2025.do:
+*   Table III: absorb(fye1) / absorb(ppd_id) / absorb(ppd_id fye1), vce(cluster ppd_id fye1).
+*   Tables I-II: sample curr1==0 & cio_dum==1 & fy<=2020 & nmiss==0; ttest by(conf_pen_vendor); tabstat.
+* Updated benchmark-adjusted return (bench_adj_upd, %) = plan return minus the policy benchmark reported
+* in the plan's financial report or, where none is reported, the inferred benchmark graded A or B. It is
+* merged from bench_adj_ret_AB.csv (ppd_id, fy, bench_adj_ret in percent) if not already in memory.
 *
-* Run in the main do-file's data AFTER the Table 3 block (returns and funding in percent, lags, globals).
+* Run AFTER the scaling, lag, Elite_inst and nmiss blocks of ConflictedCIOs_8Oct2025.do (lines 1-68).
+*
+* NOTE on line 33 of ConflictedCIOs_8Oct2025.do:
+*   replace bench_adj_ret=(investmentreturn_1yr-TotFund_BnchmrkRtrn)/100 if missing(bench_adj_ret)
+* runs before scaling, when investmentreturn_1yr is a decimal (about 0.09) but TotFund_BnchmrkRtrn is in
+* percent (about 7.5), so each filled value is about -0.07 (-7 pp). It fills 326 plan-years of the
+* Table I-II sample. The published Tables I-II (N = 1,158) were produced without it. With consistent
+* units it would read: replace bench_adj_ret=investmentreturn_1yr-TotFund_BnchmrkRtrn/100 if missing(bench_adj_ret)
+* The original-benchmark rows below assume line 33 is commented out.
 
 capture confirm variable bench_adj_upd
 if _rc {
@@ -27,47 +35,38 @@ global controls5 l_sib1 wstate_political
 global t3 "cio_dum==1 & fy<=2020 & curr1==0"
 
 * =====================================================================================
-* Table III with fiscal-year-end date FE (column 3, plan FE only, is unchanged)
+* Table III with fiscal-year-end date FE (as in the do-file's Table 3 block)
 * =====================================================================================
 foreach y in peer_adj_ret bench_adj_upd {
 	global name1 table3_fye1_`y'
 	capture drop newjob
 	gen newjob = conf_pen_vendor
-	reghdfe `y' newjob $controls1 $controls2 $controls3 if $t3, absorb(fye1) vce(cluster ppd_id fy)
-		outreg2 using $name1, excel label replace $cosmetics keep(newjob $controls1 $controls2 $controls3) addtext(Clustered, Plan & Year, FE, FYE) stats(coef tstat)
-	reghdfe `y' newjob $controls1 $controls2 $controls3 $controls4 $controls5 if $t3, absorb(fye1) vce(cluster ppd_id fy)
-		outreg2 using $name1, excel label append $cosmetics keep(newjob $controls1 $controls2 $controls3 $controls4 $controls5) addtext(Clustered, Plan & Year, FE, FYE) stats(coef tstat)
-	reghdfe `y' newjob $controls1 $controls2 $controls3 $controls4 $controls5 if $t3, absorb(ppd_id) vce(cluster ppd_id fy)
-		outreg2 using $name1, excel label append $cosmetics keep(newjob $controls1 $controls2 $controls3 $controls4 $controls5) addtext(Clustered, Plan & Year, FE, Plan) stats(coef tstat)
-	reghdfe `y' newjob $controls1 $controls2 $controls3 $controls4 $controls5 if $t3, absorb(ppd_id fye1) vce(cluster ppd_id fy)
-		outreg2 using $name1, excel label append $cosmetics keep(newjob $controls1 $controls2 $controls3 $controls4 $controls5) addtext(Clustered, Plan & Year, FE, Plan & FYE) stats(coef tstat)
+	reghdfe `y' newjob $controls1 $controls2 $controls3 if $t3, absorb(fye1) vce(cluster ppd_id fye1)
+		outreg2 using $name1, excel label replace $cosmetics keep(newjob $controls2 $controls1 $controls3) addtext(Clustered, Plan & FYE, FE, FYE) stats(coef tstat)
+	reghdfe `y' newjob $controls1 $controls2 $controls3 $controls4 $controls5 if $t3, absorb(fye1) vce(cluster ppd_id fye1)
+		outreg2 using $name1, excel label append $cosmetics keep(newjob $controls2 $controls1 $controls3 $controls4 $controls5) addtext(Clustered, Plan & FYE, FE, FYE) stats(coef tstat)
+	reghdfe `y' newjob $controls1 $controls2 $controls3 $controls4 $controls5 if $t3, absorb(ppd_id) vce(cluster ppd_id fye1)
+		outreg2 using $name1, excel label append $cosmetics keep(newjob $controls2 $controls1 $controls3 $controls4 $controls5) addtext(Clustered, Plan & FYE, FE, Plan) stats(coef tstat)
+	reghdfe `y' newjob $controls1 $controls2 $controls3 $controls4 $controls5 if $t3, absorb(ppd_id fye1) vce(cluster ppd_id fye1)
+		outreg2 using $name1, excel label append $cosmetics keep(newjob $controls2 $controls1 $controls3 $controls4 $controls5) addtext(Clustered, Plan & FYE, FE, Plan & FYE) stats(coef tstat)
 	drop newjob
 	foreach q in 5 10 {
 		gen newjob = conf_cio
 		replace newjob = 0 if !missing(year_departs) & (conf_cio==1) & (fy<=year_departs-`q')
-		reghdfe `y' newjob $controls1 $controls2 $controls3 $controls4 $controls5 if $t3, absorb(fye1) vce(cluster ppd_id fy)
-		outreg2 using $name1, excel label append $cosmetics keep(newjob $controls1 $controls2 $controls3 $controls4 $controls5) addtext(Clustered, Plan & Year, FE, FYE, last n years, `q') stats(coef tstat)
+		reghdfe `y' newjob $controls2 $controls1 $controls3 $controls4 $controls5 if $t3, absorb(fye1) vce(cluster ppd_id fye1)
+		outreg2 using $name1, excel label append $cosmetics keep(newjob $controls1 $controls2 $controls3 $controls4 $controls5) addtext(Clustered, Plan & FYE, FE, FYE, last n years, `q') stats(coef tstat)
 		drop newjob
 	}
 }
 
 * =====================================================================================
-* Table II: univariate comparison, Table III sample, Conflicted CIO = conf_pen_vendor
+* Table II (performance univariates) and Table I Panel C rows, do-file sample
 * =====================================================================================
-foreach v in bench_adj_upd bench_adj_ret_pct peer_adj_ret {
-	ttest `v' if $t3, by(conf_pen_vendor)
+* Comment out line 33 of ConflictedCIOs_8Oct2025.do before running, so that bench_adj_ret_pct holds only
+* the reported values; it then reproduces the published Tables I-II (N = 1,158).
+foreach var in peer_adj_ret bench_adj_upd bench_adj_ret_pct {
+	ttest `var' if curr1==0 & cio_dum==1 & fy<=2020 & nmiss==0, by(conf_pen_vendor)
 }
-* winsorized at 1% and 99% (within the Table III sample)
-foreach v in bench_adj_upd bench_adj_ret_pct peer_adj_ret {
-	capture drop `v'_w
-	quietly _pctile `v' if $t3, p(1 99)
-	generate `v'_w = min(max(`v', r(r1)), r(r2)) if $t3 & !missing(`v')
-	ttest `v'_w if $t3, by(conf_pen_vendor)
-}
-
-* =====================================================================================
-* Summary statistics (Table I, Panel C format)
-* =====================================================================================
-tabstat bench_adj_upd bench_adj_upd_w bench_adj_ret_pct bench_adj_ret_pct_w peer_adj_ret peer_adj_ret_w if $t3, ///
-	stat(n mean sd p10 p25 p50 p75 p90) columns(statistics) format(%9.2f)
+tabstat peer_adj_ret bench_adj_upd bench_adj_ret_pct if curr1==0 & cio_dum==1 & fy<=2020 & nmiss==0, ///
+	stat(n mean sd p10 p25 med p75 p90) col(stat) format(%9.2f)
 **** End ****
