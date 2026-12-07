@@ -77,6 +77,8 @@ foreach y in bench_adj_upd peer_adj_ret bench_adj_ret_pct {
 		quietly reghdfe `y' conf_pen_vendor $controls1 $controls2 $controls3 if $t3, absorb(`fe')
 		display _n as text "==== `y' | Table III column 1 sample, absorb(`fe') ===="
 		tabstat `y' if e(sample), stat(n mean sd p10 p25 med p75 p90) col(stat) format(%9.2f)
+		* investment return on the same plan-years (report it with the peer-adjusted column 1 sample)
+		if "`y'"!="bench_adj_ret_pct" tabstat investmentreturn_1yr if e(sample), stat(n mean sd p10 p25 med p75 p90) col(stat) format(%9.2f)
 	}
 }
 * =====================================================================================

@@ -83,19 +83,20 @@ rule(ws,r-1,9)
 # ---------------- summary statistics on the Table III column 1 sample ----------------
 C1S=pd.read_pickle('sumstats_table3_col1.pkl')
 ws=wb.create_sheet('Sum stats (Table III col 1)'); ws.sheet_view.showGridLines=False
-ws.column_dimensions['A'].width=40; ws.column_dimensions['B'].width=12
+ws.column_dimensions['A'].width=48; ws.column_dimensions['B'].width=12
 for j in range(3,11): ws.column_dimensions[L(j)].width=10
 ws['A1']='Summary Statistics on the Table III Column 1 Sample'; ws['A1'].font=FB
-note=("Each return variable is summarized on the plan-years used in Table III, column 1, with that variable as the dependent variable (Table III sample with the column 1 controls observed: lagged investment return, log plan size, lagged funding ratio, lagged allocations and financial center). "
+note=("Each return variable is summarized on the plan-years used in Table III, column 1, with that variable as the dependent variable (Table III sample with the column 1 controls observed: lagged investment return, log plan size, lagged funding ratio, lagged allocations and financial center). Investment Return is summarized on the peer-adjusted column 1 sample (Panel A) and, for reference, on the benchmark-adjusted column 1 sample (Panel B). "
       "'Year FE' is the sample of the published specification (absorb(fy)); 'FYE FE' drops the few singleton fiscal-year-end groups (absorb(fye1)). Percentiles use Stata's definition. Benchmark-Adjusted Return (updated) is the plan's return minus its policy benchmark (reported, else inferred grade A or B).")
 ws.merge_cells('A2:J2'); ws['A2']=note; ws['A2'].font=F; ws['A2'].alignment=JUST; ws.row_dimensions[2].height=58
 r=4; H=['','Sample','N','Mean','SD','p10','p25','p50','p75','p90']
 for j,h in enumerate(H): put(ws,r,1+j,h,FB,CENTER)
 rule(ws,r,10,top=True); rule(ws,r,10); r+=1
-for y in ['b_AB','peer_adj_ret100','bench_adj_ret_pct']:
+LBL={'invret100_peer_adj_ret100':'Investment Return (%), peer-adj. column 1 sample','invret100_b_AB':'Investment Return (%), bench-adj. column 1 sample'}
+for y in ['b_AB','peer_adj_ret100','invret100_peer_adj_ret100','invret100_b_AB','bench_adj_ret_pct']:
     for fe,fl in [('fy','Year FE'),('fye_id','FYE FE')]:
-        q=C1S[(y,fe)]; bold=FB if (y=='b_AB' and fe=='fy') else F
-        put(ws,r,1,q['label'] if fe=='fy' else '',bold,LEFT); put(ws,r,2,fl,bold,CENTER)
+        q=C1S[(y,fe)]; bold=FB if (fe=='fy' and y in ('b_AB','peer_adj_ret100','invret100_peer_adj_ret100')) else F
+        put(ws,r,1,LBL.get(y,q['label']) if fe=='fy' else '',bold,LEFT); put(ws,r,2,fl,bold,CENTER)
         for j,k in enumerate(['N','mean','sd','p10','p25','p50','p75','p90']): put(ws,r,3+j,f"{q[k]:,}" if k=='N' else f"{q[k]:.2f}",bold)
         r+=1
 rule(ws,r-1,10)
